@@ -2,6 +2,8 @@
 
 Use this repository to install the central observability stack and connect Magento stores. It contains the Compose files and configuration. The [toolset source repository](https://github.com/perspectiveteamcom/perspective-victoria-toolset-source) publishes the compiled setup wizard and agent binaries.
 
+This repository is the source of truth for `compose*.yaml`, `config/`, and `examples/`. After installation, folders such as `libexec/` and `tools/` contain files from the runtime archive. Git ignores those installed files.
+
 ## 1. Clone the setup
 
 On a Linux AMD64 or ARM64 central server, use an account with Docker and Docker Compose access. You also need Git, `curl`, `tar`, `sha256sum`, and GitHub access to both repositories. For store traffic, prepare a DNS name and a valid TLS certificate for the central HTTPS endpoint.
