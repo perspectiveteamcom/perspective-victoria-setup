@@ -18,6 +18,6 @@ features: []
 # Docker/Warden only: network: shop_default
 # Kubernetes only: namespace: shop-production
 # Лише native: каталог бінарників на центральному сервері, відносно цього YAML.
-# Його створення й перевірка описані в docs/confluence/devops/project-central-manual.md, крок 2.
+# Створення: ./observability package-native-binaries .local/build/linux-amd64 --architecture amd64
 # Після копіювання профілю до config/projects/:
 # binaries: ../../.local/build/linux-amd64
