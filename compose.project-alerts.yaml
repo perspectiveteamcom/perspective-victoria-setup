@@ -5,7 +5,7 @@ services:
     networks:
       - backend
     command:
-      - -rule=/etc/vmalert/projects.yml
+      - -rule=/etc/vmalert/projects/*.yml
       - -datasource.url=http://vmselect:8481/select/multitenant/prometheus
       - -remoteWrite.url=http://vminsert:8480/insert/multitenant/prometheus
       - -remoteRead.url=http://vmselect:8481/select/multitenant/prometheus
