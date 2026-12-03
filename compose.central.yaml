@@ -1,136 +1,140 @@
 {
   "name": "victoria-central",
+  "networks": {
+    "backend": {}
+  },
   "services": {
-    "vmstorage": {
-      "restart": "unless-stopped",
+    "alert-sink": {
+      "build": {
+        "context": "./libexec/alert-sink"
+      },
       "logging": {
         "driver": "json-file",
         "options": {
-          "max-size": "10m",
-          "max-file": "3"
+          "max-file": "3",
+          "max-size": "10m"
         }
       },
+      "mem_limit": "64m",
       "networks": [
         "backend"
       ],
-      "image": "victoriametrics/vmstorage:v1.154.0-cluster",
-      "command": [
-        "-storageDataPath=/storage",
-        "-retentionPeriod=30d",
-        "-memory.allowedBytes=512MiB"
+      "ports": [
+        "127.0.0.1:9094:8080"
       ],
-      "volumes": [
-        "metrics:/storage"
-      ],
-      "mem_limit": "1g"
+      "read_only": true,
+      "restart": "unless-stopped",
+      "user": "65534:65534"
     },
-    "vminsert": {
-      "restart": "unless-stopped",
+    "alertmanager": {
+      "command": [
+        "--config.file=/etc/alertmanager/config.yml",
+        "--storage.path=/alertmanager"
+      ],
+      "image": "prom/alertmanager:v0.34.1",
       "logging": {
         "driver": "json-file",
         "options": {
-          "max-size": "10m",
-          "max-file": "3"
+          "max-file": "3",
+          "max-size": "10m"
         }
       },
+      "mem_limit": "128m",
       "networks": [
         "backend"
       ],
-      "image": "victoriametrics/vminsert:v1.154.0-cluster",
-      "command": [
-        "-storageNode=vmstorage:8400",
-        "-memory.allowedBytes=256MiB",
-        "-opentelemetry.usePrometheusNaming"
+      "ports": [
+        "127.0.0.1:9093:9093"
       ],
-      "mem_limit": "512m"
-    },
-    "vmselect": {
       "restart": "unless-stopped",
-      "logging": {
-        "driver": "json-file",
-        "options": {
-          "max-size": "10m",
-          "max-file": "3"
-        }
-      },
-      "networks": [
-        "backend"
-      ],
-      "image": "victoriametrics/vmselect:v1.154.0-cluster",
-      "command": [
-        "-storageNode=vmstorage:8401",
-        "-cacheDataPath=/cache",
-        "-memory.allowedBytes=256MiB"
-      ],
       "volumes": [
-        "query-cache:/cache"
-      ],
-      "mem_limit": "512m"
+        "./config/alertmanager.yml:/etc/alertmanager/config.yml:ro",
+        "alerts:/alertmanager"
+      ]
     },
-    "victorialogs": {
-      "restart": "unless-stopped",
+    "grafana": {
+      "depends_on": [
+        "grafana-server"
+      ],
+      "image": "nginx:1.28-alpine",
       "logging": {
         "driver": "json-file",
         "options": {
-          "max-size": "10m",
-          "max-file": "3"
+          "max-file": "3",
+          "max-size": "10m"
         }
       },
+      "mem_limit": "64m",
       "networks": [
         "backend"
       ],
-      "image": "victoriametrics/victoria-logs:v1.53.0",
-      "command": [
-        "-storageDataPath=/storage",
-        "-retentionPeriod=14d",
-        "-memory.allowedBytes=512MiB"
+      "ports": [
+        "127.0.0.1:3000:3000"
       ],
-      "volumes": [
-        "logs:/storage"
-      ],
-      "mem_limit": "1g"
-    },
-    "victoriatraces": {
       "restart": "unless-stopped",
+      "volumes": [
+        "./central/jaeger/nginx.conf:/etc/nginx/nginx.conf:ro",
+        "./.local/jaeger/ui:/usr/share/nginx/html:ro",
+        "./central/viewers:/usr/share/observability-viewers:ro"
+      ]
+    },
+    "grafana-server": {
+      "environment": {
+        "GF_ANALYTICS_REPORTING_ENABLED": "false",
+        "GF_AUTH_ANONYMOUS_ENABLED": "false",
+        "GF_PLUGINS_PREINSTALL_SYNC": "victoriametrics-logs-datasource@0.32.0",
+        "GF_SECURITY_ADMIN_PASSWORD": "${GRAFANA_PASSWORD:?Run ./observability init}",
+        "GF_SECURITY_ADMIN_USER": "admin",
+        "GF_SERVER_ROOT_URL": "${GRAFANA_ROOT_URL:-http://localhost:3000/}",
+        "GF_USERS_ALLOW_SIGN_UP": "false",
+        "OBSERVABILITY_READ_OPERATIONS": "${READ_TOKEN:?Run ./observability init}"
+      },
+      "image": "grafana/grafana:13.2.3",
       "logging": {
         "driver": "json-file",
         "options": {
-          "max-size": "10m",
-          "max-file": "3"
+          "max-file": "3",
+          "max-size": "10m"
         }
       },
+      "mem_limit": "2g",
       "networks": [
         "backend"
       ],
-      "image": "victoriametrics/victoria-traces:v0.12.0",
-      "command": [
-        "-storageDataPath=/storage",
-        "-retentionPeriod=7d",
-        "-memory.allowedBytes=512MiB"
-      ],
+      "restart": "unless-stopped",
       "volumes": [
-        "traces:/storage"
+        "grafana:/var/lib/grafana",
+        "./config/grafana-central/provisioning:/etc/grafana/provisioning:ro",
+        "./config/grafana-central/dashboards:/var/lib/grafana/dashboards:ro"
+      ]
+    },
+    "node-exporter": {
+      "command": [
+        "--path.procfs=/host/proc",
+        "--path.sysfs=/host/sys",
+        "--path.rootfs=/host/root",
+        "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($$|/)"
       ],
-      "mem_limit": "1g"
+      "image": "prom/node-exporter:v1.12.1",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "mem_limit": "128m",
+      "networks": [
+        "backend"
+      ],
+      "restart": "unless-stopped",
+      "volumes": [
+        "/proc:/host/proc:ro",
+        "/sys:/host/sys:ro",
+        "/:/host/root:ro,rslave"
+      ]
     },
     "pyroscope": {
-      "restart": "unless-stopped",
-      "logging": {
-        "driver": "json-file",
-        "options": {
-          "max-size": "10m",
-          "max-file": "3"
-        }
-      },
-      "networks": [
-        "backend"
-      ],
-      "image": "grafana/pyroscope:2.4.0",
-      "working_dir": "/data",
-      "environment": {
-        "GOMAXPROCS": "2",
-        "GOMEMLIMIT": "768MiB"
-      },
       "command": [
         "-target=all",
         "-architecture.storage=v2",
@@ -147,106 +151,103 @@
         "-self-profiling.disable-push=true",
         "-ingester.min-ready-duration=0s"
       ],
+      "environment": {
+        "GOMAXPROCS": "2",
+        "GOMEMLIMIT": "768MiB"
+      },
+      "image": "grafana/pyroscope:2.4.0",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "mem_limit": "1g",
+      "networks": [
+        "backend"
+      ],
+      "restart": "unless-stopped",
       "volumes": [
         "profiles:/data",
         "profiles-compactor:/data-compactor",
         "profiles-metastore:/data-metastore"
       ],
-      "mem_limit": "1g"
+      "working_dir": "/data"
     },
-    "vmauth": {
-      "restart": "unless-stopped",
-      "logging": {
-        "driver": "json-file",
-        "options": {
-          "max-size": "10m",
-          "max-file": "3"
-        }
-      },
-      "networks": [
-        "backend"
-      ],
-      "image": "victoriametrics/vmauth:v1.154.0",
+    "victorialogs": {
       "command": [
-        "-auth.config=/etc/vmauth/auth.yml"
+        "-storageDataPath=/storage",
+        "-retentionPeriod=14d",
+        "-memory.allowedBytes=512MiB"
       ],
-      "volumes": [
-        "./secrets/auth.yml:/etc/vmauth/auth.yml:ro"
-      ],
-      "ports": [
-        "127.0.0.1:8427:8427"
-      ],
-      "mem_limit": "128m"
-    },
-    "grafana": {
-      "image": "nginx:1.28-alpine",
-      "restart": "unless-stopped",
-      "networks": [
-        "backend"
-      ],
-      "depends_on": [
-        "grafana-server"
-      ],
-      "ports": [
-        "127.0.0.1:3000:3000"
-      ],
-      "volumes": [
-        "./central/jaeger/nginx.conf:/etc/nginx/nginx.conf:ro",
-        "./.local/jaeger/ui:/usr/share/nginx/html:ro",
-        "./central/viewers:/usr/share/observability-viewers:ro"
-      ],
-      "mem_limit": "64m",
+      "image": "victoriametrics/victoria-logs:v1.53.0",
       "logging": {
         "driver": "json-file",
         "options": {
-          "max-size": "10m",
-          "max-file": "3"
-        }
-      }
-    },
-    "grafana-server": {
-      "restart": "unless-stopped",
-      "logging": {
-        "driver": "json-file",
-        "options": {
-          "max-size": "10m",
-          "max-file": "3"
+          "max-file": "3",
+          "max-size": "10m"
         }
       },
+      "mem_limit": "1g",
       "networks": [
         "backend"
       ],
-      "image": "grafana/grafana:13.2.3",
-      "environment": {
-        "GF_SECURITY_ADMIN_USER": "admin",
-        "GF_SECURITY_ADMIN_PASSWORD": "${GRAFANA_PASSWORD:?Run ./observability init}",
-        "GF_USERS_ALLOW_SIGN_UP": "false",
-        "GF_AUTH_ANONYMOUS_ENABLED": "false",
-        "GF_PLUGINS_PREINSTALL_SYNC": "victoriametrics-logs-datasource@0.32.0",
-        "GF_ANALYTICS_REPORTING_ENABLED": "false",
-        "GF_SERVER_ROOT_URL": "${GRAFANA_ROOT_URL:-http://localhost:3000/}",
-        "OBSERVABILITY_READ_OPERATIONS": "${READ_TOKEN:?Run ./observability init}"
-      },
+      "restart": "unless-stopped",
       "volumes": [
-        "grafana:/var/lib/grafana",
-        "./config/grafana-central/provisioning:/etc/grafana/provisioning:ro",
-        "./config/grafana-central/dashboards:/var/lib/grafana/dashboards:ro"
+        "logs:/storage"
+      ]
+    },
+    "victoriatraces": {
+      "command": [
+        "-storageDataPath=/storage",
+        "-retentionPeriod=7d",
+        "-memory.allowedBytes=512MiB"
       ],
-      "mem_limit": "2g"
+      "image": "victoriametrics/victoria-traces:v0.12.0",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "mem_limit": "1g",
+      "networks": [
+        "backend"
+      ],
+      "restart": "unless-stopped",
+      "volumes": [
+        "traces:/storage"
+      ]
+    },
+    "vmagent": {
+      "command": [
+        "-promscrape.config=/etc/vmagent/scrape.yml",
+        "-remoteWrite.url=http://vminsert:8480/insert/1/prometheus/api/v1/write",
+        "-remoteWrite.tmpDataPath=/queue",
+        "-remoteWrite.maxDiskUsagePerURL=1GB",
+        "-memory.allowedBytes=128MiB"
+      ],
+      "image": "victoriametrics/vmagent:v1.154.0",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "mem_limit": "256m",
+      "networks": [
+        "backend"
+      ],
+      "restart": "unless-stopped",
+      "volumes": [
+        "./config/scrape-central.json:/etc/vmagent/scrape.yml:ro",
+        "metrics-queue:/queue"
+      ]
     },
     "vmalert": {
-      "restart": "unless-stopped",
-      "logging": {
-        "driver": "json-file",
-        "options": {
-          "max-size": "10m",
-          "max-file": "3"
-        }
-      },
-      "networks": [
-        "backend"
-      ],
-      "image": "victoriametrics/vmalert:v1.154.0",
       "command": [
         "-rule=/etc/vmalert/alerts.yml",
         "-datasource.url=http://vmselect:8481/select/1/prometheus",
@@ -255,114 +256,113 @@
         "-notifier.url=http://alertmanager:9093",
         "-evaluationInterval=30s"
       ],
+      "image": "victoriametrics/vmalert:v1.154.0",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "mem_limit": "128m",
+      "networks": [
+        "backend"
+      ],
+      "restart": "unless-stopped",
       "volumes": [
         "./config/central-alerts.yml:/etc/vmalert/alerts.yml:ro"
-      ],
-      "mem_limit": "128m"
+      ]
     },
-    "alertmanager": {
-      "restart": "unless-stopped",
+    "vmauth": {
+      "command": [
+        "-auth.config=/etc/vmauth/auth.yml"
+      ],
+      "image": "victoriametrics/vmauth:v1.154.0",
       "logging": {
         "driver": "json-file",
         "options": {
-          "max-size": "10m",
-          "max-file": "3"
+          "max-file": "3",
+          "max-size": "10m"
         }
       },
+      "mem_limit": "128m",
       "networks": [
         "backend"
-      ],
-      "image": "prom/alertmanager:v0.34.1",
-      "command": [
-        "--config.file=/etc/alertmanager/config.yml",
-        "--storage.path=/alertmanager"
-      ],
-      "volumes": [
-        "./config/alertmanager.yml:/etc/alertmanager/config.yml:ro",
-        "alerts:/alertmanager"
       ],
       "ports": [
-        "127.0.0.1:9093:9093"
+        "127.0.0.1:8427:8427"
       ],
-      "mem_limit": "128m"
-    },
-    "alert-sink": {
       "restart": "unless-stopped",
-      "logging": {
-        "driver": "json-file",
-        "options": {
-          "max-size": "10m",
-          "max-file": "3"
-        }
-      },
-      "networks": [
-        "backend"
-      ],
-      "build": {
-        "context": "./libexec/alert-sink"
-      },
-      "user": "65534:65534",
-      "ports": [
-        "127.0.0.1:9094:8080"
-      ],
-      "read_only": true,
-      "mem_limit": "64m"
-    },
-    "node-exporter": {
-      "restart": "unless-stopped",
-      "logging": {
-        "driver": "json-file",
-        "options": {
-          "max-size": "10m",
-          "max-file": "3"
-        }
-      },
-      "networks": [
-        "backend"
-      ],
-      "image": "prom/node-exporter:v1.12.1",
-      "command": [
-        "--path.procfs=/host/proc",
-        "--path.sysfs=/host/sys",
-        "--path.rootfs=/host/root",
-        "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+)($$|/)"
-      ],
       "volumes": [
-        "/proc:/host/proc:ro",
-        "/sys:/host/sys:ro",
-        "/:/host/root:ro,rslave"
-      ],
-      "mem_limit": "128m"
+        "./secrets/auth.yml:/etc/vmauth/auth.yml:ro"
+      ]
     },
-    "vmagent": {
-      "restart": "unless-stopped",
+    "vminsert": {
+      "command": [
+        "-storageNode=vmstorage:8400",
+        "-memory.allowedBytes=256MiB",
+        "-opentelemetry.usePrometheusNaming"
+      ],
+      "image": "victoriametrics/vminsert:v1.154.0-cluster",
       "logging": {
         "driver": "json-file",
         "options": {
-          "max-size": "10m",
-          "max-file": "3"
+          "max-file": "3",
+          "max-size": "10m"
         }
       },
+      "mem_limit": "512m",
       "networks": [
         "backend"
       ],
-      "image": "victoriametrics/vmagent:v1.154.0",
+      "restart": "unless-stopped"
+    },
+    "vmselect": {
       "command": [
-        "-promscrape.config=/etc/vmagent/scrape.yml",
-        "-remoteWrite.url=http://vminsert:8480/insert/1/prometheus/api/v1/write",
-        "-remoteWrite.tmpDataPath=/queue",
-        "-remoteWrite.maxDiskUsagePerURL=1GB",
-        "-memory.allowedBytes=128MiB"
+        "-storageNode=vmstorage:8401",
+        "-cacheDataPath=/cache",
+        "-memory.allowedBytes=256MiB"
       ],
+      "image": "victoriametrics/vmselect:v1.154.0-cluster",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "mem_limit": "512m",
+      "networks": [
+        "backend"
+      ],
+      "restart": "unless-stopped",
       "volumes": [
-        "./config/scrape-central.json:/etc/vmagent/scrape.yml:ro",
-        "metrics-queue:/queue"
+        "query-cache:/cache"
+      ]
+    },
+    "vmstorage": {
+      "command": [
+        "-storageDataPath=/storage",
+        "-retentionPeriod=30d",
+        "-memory.allowedBytes=512MiB"
       ],
-      "mem_limit": "256m"
+      "image": "victoriametrics/vmstorage:v1.154.0-cluster",
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "mem_limit": "1g",
+      "networks": [
+        "backend"
+      ],
+      "restart": "unless-stopped",
+      "volumes": [
+        "metrics:/storage"
+      ]
     }
-  },
-  "networks": {
-    "backend": {}
   },
   "volumes": {
     "alerts": {},
