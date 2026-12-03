@@ -1,0 +1,21 @@
+services:
+  storefront-probe:
+    image: prom/blackbox-exporter:v0.29.0
+    restart: unless-stopped
+    networks:
+      - backend
+    command:
+      - --config.file=/etc/blackbox/config.yml
+    mem_limit: 96m
+  storefront-vmagent:
+    image: victoriametrics/vmagent:v1.154.0
+    restart: unless-stopped
+    networks:
+      - backend
+    command:
+      - -httpListenAddr=127.0.0.1:8429
+      - -promscrape.config=/etc/vmagent/scrape.yml
+      - -remoteWrite.url=http://vminsert:8480/insert/multitenant/prometheus/api/v1/write
+      - -remoteWrite.disableOnDiskQueue
+      - -memory.allowedBytes=64MiB
+    mem_limit: 128m
