@@ -1,0 +1,6 @@
+static_configs:
+  - targets:
+      - alertmanager:9093
+alert_relabel_configs:
+  - action: labeldrop
+    regex: '(exported_)?vm_(account|project)_id'

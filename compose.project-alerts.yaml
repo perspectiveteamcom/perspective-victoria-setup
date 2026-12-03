@@ -1,0 +1,16 @@
+services:
+  project-vmalert:
+    image: victoriametrics/vmalert:v1.154.0
+    restart: unless-stopped
+    networks:
+      - backend
+    command:
+      - -rule=/etc/vmalert/projects.yml
+      - -datasource.url=http://vmselect:8481/select/multitenant/prometheus
+      - -remoteWrite.url=http://vminsert:8480/insert/multitenant/prometheus
+      - -remoteRead.url=http://vmselect:8481/select/multitenant/prometheus
+      - -notifier.config=/etc/vmalert/notifier.yml
+      - -evaluationInterval=30s
+    volumes:
+      - ./config/project-alert-notifier.yml:/etc/vmalert/notifier.yml:ro
+    mem_limit: 128m

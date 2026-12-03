@@ -1,0 +1,35 @@
+services:
+  synthetic:
+    image: victoria/browser-synthetic:1.64.0
+    build:
+      context: ./tools/browser
+      dockerfile: Dockerfile.synthetic
+    restart: unless-stopped
+    networks:
+      - backend
+    volumes:
+      - ./tools/browser/synthetic.mjs:/app/synthetic.mjs:ro
+    user: 1000:1000
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    shm_size: 256m
+    mem_limit: 1g
+  synthetic-collector:
+    image: otel/opentelemetry-collector-contrib:0.162.0
+    restart: unless-stopped
+    networks:
+      - backend
+    command:
+      - --config=/etc/otel/config.yaml
+    user: 0:0
+    volumes:
+      - synthetic-shared-queue:/var/lib/otelcol
+    mem_limit: 512m
+volumes:
+  synthetic-shared-queue:
