@@ -1,0 +1,47 @@
+/* The native Alert List renders its empty message above the full-height zero. */
+:is([data-testid="alertlist-panel-1"], [data-testid="alertlist-panel-2"])
+  :is([data-testid="data-testid Panel header Grafana · Critical"],
+      [data-testid="data-testid Panel header Grafana · Warning"])
+  [data-testid="data-testid panel content"] > div > div[tabindex="0"]
+  > div:first-child:has(+ section) {
+  display: none;
+}
+
+/* Keep the compact project rows readable. Expanding a row restores all labels. */
+[data-testid="alertlist-panel-3"]
+  [data-testid="data-testid Panel header Firing Grafana alerts by project"]
+  [data-testid="row"]:has([data-testid="data-testid collapse-toggle"] [data-testid="icon-angle-right"])
+  > [data-column="Labels"] [data-testid="label-value"]:not(
+    [aria-label^="alertname:"], [aria-label^="severity:"],
+    [aria-label^="agent_node:"], [aria-label^="instance:"], [aria-label^="mountpoint:"]
+  ) {
+  display: none;
+}
+
+/* Display the alert message on its own line above the labels. */
+[data-testid="alertlist-panel-3"]
+  [data-testid="data-testid Panel header Firing Grafana alerts by project"]
+  [data-column="Labels"] [data-testid="label-value"][aria-label^="alertname:"] {
+  border: 0;
+  background: none;
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+[data-testid="alertlist-panel-3"]
+  [data-testid="data-testid Panel header Firing Grafana alerts by project"]
+  [data-column="Labels"] [data-testid="label-value"][aria-label^="alertname:"]
+  > div > div:has(span[title="alertname"]) {
+  display: none;
+}
+
+[data-testid="alertlist-panel-3"]
+  [data-testid="data-testid Panel header Firing Grafana alerts by project"]
+  [data-column="Labels"] [data-testid="label-value"][aria-label^="alertname:"]
+  > div > div[title] {
+  background: none;
+  color: inherit;
+  padding-inline: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

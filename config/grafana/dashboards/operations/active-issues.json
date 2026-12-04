@@ -3,7 +3,7 @@
   "title": "Active Issues",
   "description": "Firing alerts across all stores and the central stack.",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "tags": [
     "operations",
@@ -54,7 +54,7 @@
         "x": 0,
         "y": 0,
         "w": 12,
-        "h": 4
+        "h": 6
       },
       "options": {
         "datasource": "-- Grafana --",
@@ -99,7 +99,7 @@
         "x": 12,
         "y": 0,
         "w": 12,
-        "h": 4
+        "h": 6
       },
       "options": {
         "datasource": "-- Grafana --",
@@ -142,7 +142,7 @@
       "title": "Firing Grafana alerts by project",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 6,
         "w": 24,
         "h": 10
       },
@@ -167,7 +167,8 @@
           "normal": false,
           "error": false
         }
-      }
+      },
+      "description": "Expand an alert for its summary, evaluated value and full labels. Hosts, URLs and mounts appear when the alert identifies them."
     },
     {
       "id": 4,
@@ -175,7 +176,7 @@
       "title": "Firing vmalert rules",
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 16,
         "w": 24,
         "h": 1
       },
@@ -189,7 +190,7 @@
       "description": "Firing alerts recorded by vmalert. This includes silenced alerts while their conditions still hold.",
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 17,
         "w": 12,
         "h": 5
       },
