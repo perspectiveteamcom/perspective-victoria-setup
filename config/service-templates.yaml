@@ -206,6 +206,7 @@ services:
     - 127.0.0.1:3000:3000
     volumes:
     - ./central/jaeger/nginx.conf:/etc/nginx/nginx.conf:ro
+    - ./config/grafana/active-issues.css:/etc/nginx/active-issues.css:ro
     - ./.local/jaeger/ui:/usr/share/nginx/html:ro
     - ./central/viewers:/usr/share/observability-viewers:ro
     mem_limit: 64m
