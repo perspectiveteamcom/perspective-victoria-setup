@@ -1,0 +1,321 @@
+{
+  "uid": "active-issues",
+  "title": "Active Issues",
+  "description": "Firing alerts across all stores and the central stack.",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "tags": [
+    "operations",
+    "alerts"
+  ],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "refresh": "30s",
+  "links": [
+    {
+      "title": "Grafana Alert Rules",
+      "type": "link",
+      "url": "/alerting/list",
+      "icon": "bolt",
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "metrics_source",
+        "label": "vmalert metrics sources",
+        "type": "datasource",
+        "query": "prometheus",
+        "regex": "/ Metrics$/",
+        "multi": true,
+        "includeAll": true,
+        "refresh": 1,
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "alertlist",
+      "title": "Grafana · Critical",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 4
+      },
+      "options": {
+        "datasource": "-- Grafana --",
+        "viewMode": "stat",
+        "groupMode": "default",
+        "groupBy": [],
+        "sortOrder": 3,
+        "dashboardAlerts": false,
+        "showInstances": true,
+        "showInactiveAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{project=~\".+\",severity=\"critical\"}",
+        "stateFilter": {
+          "firing": true,
+          "pending": false,
+          "recovering": false,
+          "noData": false,
+          "normal": false,
+          "error": false
+        },
+        "statColorMode": "value",
+        "statThresholds": {
+          "mode": "absolute",
+          "steps": [
+            {
+              "color": "green",
+              "value": null
+            },
+            {
+              "color": "red",
+              "value": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "alertlist",
+      "title": "Grafana · Warning",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 4
+      },
+      "options": {
+        "datasource": "-- Grafana --",
+        "viewMode": "stat",
+        "groupMode": "default",
+        "groupBy": [],
+        "sortOrder": 3,
+        "dashboardAlerts": false,
+        "showInstances": true,
+        "showInactiveAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{project=~\".+\",severity=\"warning\"}",
+        "stateFilter": {
+          "firing": true,
+          "pending": false,
+          "recovering": false,
+          "noData": false,
+          "normal": false,
+          "error": false
+        },
+        "statColorMode": "value",
+        "statThresholds": {
+          "mode": "absolute",
+          "steps": [
+            {
+              "color": "green",
+              "value": null
+            },
+            {
+              "color": "orange",
+              "value": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "alertlist",
+      "title": "Firing Grafana alerts by project",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "datasource": "-- Grafana --",
+        "viewMode": "list",
+        "groupMode": "custom",
+        "groupBy": [
+          "project"
+        ],
+        "sortOrder": 3,
+        "dashboardAlerts": false,
+        "showInstances": true,
+        "showInactiveAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{project=~\".+\"}",
+        "stateFilter": {
+          "firing": true,
+          "pending": false,
+          "recovering": false,
+          "noData": false,
+          "normal": false,
+          "error": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "row",
+      "title": "Firing vmalert rules",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "${metrics_source:text}",
+      "description": "Firing alerts recorded by vmalert. This includes silenced alerts while their conditions still hold.",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 5
+      },
+      "repeat": "metrics_source",
+      "repeatDirection": "h",
+      "maxPerRow": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics_source}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics_source}"
+          },
+          "expr": "(ALERTS{alertstate=\"firing\"} == 1) or on() label_set(vector(1), \"alertname\", \"No firing alerts\", \"severity\", \"ok\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "severity",
+                "alertname",
+                "agent_node",
+                "instance",
+                "mountpoint"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "severity": 0,
+              "alertname": 1,
+              "agent_node": 2,
+              "instance": 3,
+              "mountpoint": 4
+            },
+            "renameByName": {
+              "severity": "Severity",
+              "alertname": "Alert",
+              "agent_node": "Server",
+              "instance": "Instance",
+              "mountpoint": "Mount"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Alert",
+            "desc": false
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": {
+                        "color": "red",
+                        "text": "Critical",
+                        "index": 0
+                      },
+                      "warning": {
+                        "color": "orange",
+                        "text": "Warning",
+                        "index": 1
+                      },
+                      "info": {
+                        "color": "blue",
+                        "text": "Info",
+                        "index": 2
+                      },
+                      "ok": {
+                        "color": "green",
+                        "text": "Clear",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
