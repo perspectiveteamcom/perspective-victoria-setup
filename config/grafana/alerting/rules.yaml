@@ -147,7 +147,7 @@ rules:
     for: 2m
     query: |
       WITH (
-        target = up{job!~"observability-storefront|vmagent",{{.Scope}}},
+        target = up{job!~"observability-storefront(-.*)?|vmagent",{{.Scope}}},
         agent = up{job="vmagent",agent_node!="",{{.Scope}}},
         missing = ((count_over_time(agent[2m]) or 0 * last_over_time(agent[1d])) < 2),
         known = last_over_time(target[1d])
