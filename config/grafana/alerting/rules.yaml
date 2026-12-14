@@ -99,6 +99,7 @@ rules:
     source: http
     title: Sustained Magento route latency regression
     severity: warning
+    enabled: false
     notification: owner
     for: 2h
     keep_firing_for: 4h
